@@ -83,17 +83,27 @@ Training is two-stage:
 - pip
 - (Optional) NVIDIA GPU with CUDA for faster training
 
-### 1 — Install dependencies
+### 1 — Create a virtual environment (recommended, especially on Ubuntu/Debian)
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip setuptools wheel
+```
+
+### 2 — Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
+If your system blocks global pip installs with an `externally-managed-environment` error (PEP 668), make sure you are inside `.venv` before running `pip install`.
+
 ---
 
 ## Building the dataset
 
-### 2 — Collect public X-ray images from NIH Open-i
+### 3 — Collect public X-ray images from NIH Open-i
 
 This downloads public X-rays from the NIH Open-i API and augments them to a target count.
 
@@ -107,6 +117,8 @@ To focus only on the added classes:
 python collect_rare_diseases.py --classes bone_cancer normal sprain fracture
 ```
 
+`osteomyelitis` and `pagets_disease` are auto-included when `--classes` is provided.
+
 Output goes to class folders under `datasets/`.
 
 If the NIH API returns no images (URLs occasionally move), run in augment-only mode after manually placing images in the folders:
@@ -115,7 +127,7 @@ If the NIH API returns no images (URLs occasionally move), run in augment-only m
 python collect_rare_diseases.py --augment-only
 ```
 
-### 3 — Add remaining datasets manually
+### 4 — Add remaining datasets manually
 
 These classes can be supplemented manually when Open-i is sparse:
 
@@ -128,7 +140,7 @@ These classes can be supplemented manually when Open-i is sparse:
 
 Just unzip the downloads directly into the respective folders — the script finds all `.jpg`, `.jpeg`, and `.png` files recursively.
 
-### 4 — Generate the CSV
+### 5 — Generate the CSV
 
 This scans all dataset folders and creates `bone_dataset.csv` with one row per image, paired with synthetically generated patient vitals.
 
@@ -148,13 +160,23 @@ image_path | patient_name | gender | age | bp_sys | bp_dia | spo2 | calcium | he
 
 ## Training
 
-### 5 — Fine-tune EfficientNetV2-S on MURA (Stage 1)
+### 6 — Fine-tune EfficientNetV2-S on MURA (Stage 1)
 
-Download the MURA dataset from [Stanford AIMI](https://stanfordaimi.azurewebsites.net/datasets/3e00d22d-9d45-4378-b1a1-37cef5c3e290) (requires a free Research Use Agreement). Place the CSV files in the project root:
+If the Stanford AIMI MURA page is unavailable, use a Kaggle MURA mirror (for example: `cjinny/mura-v11`) and place equivalent train/valid image-path CSVs in the project root:
 
 ```
 train_image_paths.csv
 valid_image_paths.csv
+```
+
+Optional Kaggle CLI setup:
+
+```bash
+python -m pip install kaggle
+mkdir -p ~/.kaggle
+mv ~/Downloads/kaggle.json ~/.kaggle/kaggle.json
+chmod 600 ~/.kaggle/kaggle.json
+python -m kaggle datasets download -d cjinny/mura-v11 -p ./datasets/mura --unzip
 ```
 
 Then run:
@@ -169,7 +191,7 @@ This trains for 5 epochs and saves the backbone weights to:
 Models/mura_efficientnet.pth
 ```
 
-### 6 — Train the multimodal classifier (Stage 2)
+### 7 — Train the multimodal classifier (Stage 2)
 
 ```bash
 python trainMultiModal.py
@@ -200,7 +222,7 @@ On a GPU this takes ~20–40 minutes for the current dataset size.
 
 ## Running inference
 
-### 7 — Predict on a single X-ray
+### 8 — Predict on a single X-ray
 
 **Minimal — just the image (vitals default to healthy adult averages):**
 
@@ -260,7 +282,7 @@ If the scaler file is missing, `predict.py` will still run, but it prints a warn
 
 ## Evaluation
 
-### 8 — Evaluate the trained model
+### 9 — Evaluate the trained model
 
 Run validation-set evaluation with the same split used in training:
 
@@ -354,5 +376,7 @@ Full inference and evaluation require trained files in `Models/`.
 | S3 CSV load hangs in SageMaker | IAM issue — rename your bucket to include `sagemaker` (e.g. `yourname-sagemaker-bucket`) or add explicit S3 permissions to the execution role |
 | `FileNotFoundError: mura_efficientnet.pth` | Run `EfficientNetFineTune.py` first (Stage 1) before `trainMultiModal.py` |
 | `FileNotFoundError: best_multimodal_model.pth` or `tabular_scaler.pkl` | Run `trainMultiModal.py` after Stage 1 finishes |
+| `externally-managed-environment` on Ubuntu/Debian | Create and activate `.venv`, then install dependencies inside it |
+| `kaggle: command not found` | Install via `python -m pip install kaggle` and use `python -m kaggle ...` |
 | NIH Open-i returns 0 images | MedPix migrated servers in 2024 — manually place images in `datasets/osteomyelitis/` or `datasets/pagets_disease/` and re-run with `--augment-only` |
 | Class imbalance warning from `build_csv.py` | Add `bone_cancer/` and `normal/` datasets — the current imbalance (31x) will cause the model to over-predict osteoporosis |

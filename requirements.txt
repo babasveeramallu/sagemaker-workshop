@@ -1,5 +1,5 @@
-torch==2.3.0
-torchvision==0.18.0
+torch>=2.6.0
+torchvision>=0.21.0
 pandas==2.3.3
 Pillow==11.1.0
 numpy==2.2.6

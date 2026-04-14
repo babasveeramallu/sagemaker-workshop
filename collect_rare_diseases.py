@@ -10,6 +10,12 @@ Usage:
     python collect_rare_diseases.py --classes bone_cancer normal sprain fracture
     python collect_rare_diseases.py --augment-only --classes bone_cancer
 
+Note:
+        When --classes is provided, the script automatically adds:
+            - osteomyelitis
+            - pagets_disease
+        so rare-disease classes are not accidentally skipped.
+
 Output structure:
     datasets/
         bone_cancer/
@@ -36,6 +42,7 @@ OUTPUT_DIR     = Path("datasets")   # matches build_csv.py expectation
 DEFAULT_TARGET_PER_CLASS = 120
 DEFAULT_MAX_RAW_FETCH    = 60
 SLEEP_BETWEEN  = 0.4     # seconds between API calls (be polite to NIH servers)
+ALWAYS_INCLUDE_CLASSES = ["osteomyelitis", "pagets_disease"]
 
 # Open-i API base  ←  NIH's public image search, no API key required
 # Docs: https://openi.nlm.nih.gov/api/search
@@ -193,6 +200,11 @@ def augment_to_target(class_dir: Path, target: int):
 def resolve_requested_classes(names: list[str] | None) -> list[dict]:
     if not names:
         names = list(CLASS_SPECS.keys())
+    else:
+        # Keep core rare-disease classes included even with custom subsets.
+        for cls_name in ALWAYS_INCLUDE_CLASSES:
+            if cls_name not in names:
+                names.append(cls_name)
 
     invalid = [name for name in names if name not in CLASS_SPECS]
     if invalid:
@@ -290,7 +302,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Download public X-ray classes from NIH Open-i and augment them")
     parser.add_argument("--augment-only", action="store_true", help="Skip downloads and only augment existing class folders")
     parser.add_argument("--classes", nargs="+", default=None,
-                        help="Subset of classes to process. Valid: bone_cancer osteomyelitis pagets_disease normal sprain fracture")
+                        help="Subset of classes to process. Valid: bone_cancer osteomyelitis pagets_disease normal sprain fracture. osteomyelitis and pagets_disease are auto-added.")
     parser.add_argument("--target-per-class", type=int, default=DEFAULT_TARGET_PER_CLASS,
                         help="Target image count per class after augmentation")
     parser.add_argument("--max-raw-fetch", type=int, default=DEFAULT_MAX_RAW_FETCH,
