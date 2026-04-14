@@ -1,0 +1,16 @@
+# Python cache and environments
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local training artifacts
+Models/
+*.pth
+*.pkl
+
+# Large/generated data
+datasets/
+bone_dataset.csv
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
