@@ -28,15 +28,18 @@ if ! aws s3api head-bucket --bucket "$BUCKET" 2>/dev/null; then
   fi
 fi
 
-echo "[2/4] Uploading datasets/"
-aws s3 sync datasets "s3://$BUCKET/$PREFIX/data/datasets/"
+SHARED_DATA_URI="s3://$BUCKET/$PREFIX/shared/data"
 
-echo "[3/4] Uploading bone_dataset.csv"
-aws s3 cp bone_dataset.csv "s3://$BUCKET/$PREFIX/data/bone_dataset.csv"
+echo "[2/4] Uploading datasets/ -> $SHARED_DATA_URI/datasets/"
+aws s3 sync datasets "$SHARED_DATA_URI/datasets/"
+
+echo "[3/4] Uploading bone_dataset.csv -> $SHARED_DATA_URI/bone_dataset.csv"
+aws s3 cp bone_dataset.csv "$SHARED_DATA_URI/bone_dataset.csv"
 
 echo "[4/4] Verifying uploaded paths"
-aws s3 ls "s3://$BUCKET/$PREFIX/data/"
+aws s3 ls "$SHARED_DATA_URI/"
 
 echo "Done."
-echo "DATA_S3_URI=s3://$BUCKET/$PREFIX/data/"
-echo "OUTPUT_S3_URI=s3://$BUCKET/$PREFIX/output/"
+echo "Shared data URI for workshop lead: $SHARED_DATA_URI/"
+echo "Per-student data URI pattern: s3://$BUCKET/$PREFIX/students/<student-id>/data/"
+echo "Per-student output URI pattern: s3://$BUCKET/$PREFIX/students/<student-id>/output/"

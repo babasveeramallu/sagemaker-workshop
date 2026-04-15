@@ -9,15 +9,24 @@ Set these in the first notebook/config cell:
 - `AWS_REGION`: your region (example: `us-east-1`)
 - `BUCKET`: your S3 bucket
 - `PREFIX`: `sagemaker-workshop`
-- `DATA_S3_URI`: `s3://<BUCKET>/<PREFIX>/data/`
-- `OUTPUT_S3_URI`: `s3://<BUCKET>/<PREFIX>/output/`
+- `DATA_S3_URI` (lead/shared): `s3://<BUCKET>/<PREFIX>/shared/data/`
+- `OUTPUT_S3_URI` (student): `s3://<BUCKET>/<PREFIX>/students/<student-id>/output/`
 - `CODE_REPO`: `https://github.com/babasveeramallu/sagemaker-workshop`
 
 Suggested S3 layout:
 
-- `s3://<BUCKET>/<PREFIX>/data/datasets/...`
-- `s3://<BUCKET>/<PREFIX>/data/bone_dataset.csv`
-- `s3://<BUCKET>/<PREFIX>/output/...`
+- `s3://<BUCKET>/<PREFIX>/shared/data/datasets/...`
+- `s3://<BUCKET>/<PREFIX>/shared/data/bone_dataset.csv`
+- `s3://<BUCKET>/<PREFIX>/students/<student-id>/output/...`
+
+Workshop-friendly layout (recommended):
+
+- Shared source data (read-only for students):
+  - `s3://<BUCKET>/<PREFIX>/shared/data/datasets/...`
+  - `s3://<BUCKET>/<PREFIX>/shared/data/bone_dataset.csv`
+- Per-student data + outputs:
+  - `s3://<BUCKET>/<PREFIX>/students/<student-id>/data/...`
+  - `s3://<BUCKET>/<PREFIX>/students/<student-id>/output/...`
 
 ## 2) Start SageMaker Studio and get code
 
@@ -34,8 +43,8 @@ pip install -r requirements.txt
 From Studio terminal in repo root:
 
 ```bash
-aws s3 sync datasets s3://<BUCKET>/<PREFIX>/data/datasets/
-aws s3 cp bone_dataset.csv s3://<BUCKET>/<PREFIX>/data/bone_dataset.csv
+aws s3 sync datasets s3://<BUCKET>/<PREFIX>/shared/data/datasets/
+aws s3 cp bone_dataset.csv s3://<BUCKET>/<PREFIX>/shared/data/bone_dataset.csv
 ```
 
 Or use the helper script (recommended):
@@ -66,6 +75,19 @@ Run cells in this order:
 6. Run demo inference
 7. Check CloudWatch metrics
 8. Cleanup (delete endpoint)
+
+## Optional: create per-student S3 copies
+
+If students should each have their own data prefix, do this once after shared upload:
+
+```bash
+bash sagemaker/create_student_s3_copies.sh <BUCKET> <PREFIX> sagemaker/students.example.txt
+```
+
+Then each student can set:
+
+- `DATA_S3_URI=s3://<BUCKET>/<PREFIX>/students/<student-id>/data/`
+- `OUTPUT_S3_URI=s3://<BUCKET>/<PREFIX>/students/<student-id>/output/`
 
 ## 5) Stage dependencies
 
